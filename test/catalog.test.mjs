@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {tools,categories,filterCatalog,links} from '../docs/catalog.mjs';
+test('12 tools',()=>assert.equal(tools.length,12));
+test('unique slugs',()=>assert.equal(new Set(tools.map(t=>t.slug)).size,tools.length));
+test('all valid categories',()=>assert.ok(tools.every(t=>categories.includes(t.category))));
+test('all mode values valid',()=>assert.ok(tools.every(t=>['Browser','Local engine'].includes(t.mode))));
+test('two local engines',()=>assert.equal(filterCatalog('','All','Local engine').length,2));
+test('ten browser tools',()=>assert.equal(filterCatalog('','All','Browser').length,10));
+test('case-insensitive search',()=>assert.equal(filterCatalog('NETBIOS')[0].slug,'rot4-network-scanner'));
+test('combined search',()=>assert.equal(filterCatalog('storage RAID')[0].slug,'rot4-raid-storage-calculator'));
+test('category filter',()=>assert.equal(filterCatalog('','Infrastructure').length,4));
+test('combined mode and category',()=>assert.equal(filterCatalog('','Cybersecurity','Local engine').length,1));
+test('no matches',()=>assert.equal(filterCatalog('nothingMatches123').length,0));
+test('fixed approved URL origins',()=>{for(const t of tools){assert.equal(new URL(links(t).source).hostname,'github.com');assert.equal(new URL(links(t).live).hostname,'rot4-solutions.github.io');assert.match(t.slug,/^rot4-[a-z0-9-]+$/);}});
+test('reject unknown tool',()=>assert.throws(()=>links({slug:'https://example.com'})));
+test('no executable query interpretation',()=>assert.equal(filterCatalog('<script>').length,0));
